@@ -11,6 +11,9 @@
 - When adding or removing a lesson page, update its `index.html` card and
   section count plus the JSON-LD `numberOfItems`, positions, names, and
   canonical URLs.
+- Keep resource cards on `index.html` free of badges. Put useful details such
+  as level, cost, and audio availability in the description when the title
+  or section does not already convey them.
 - Keep `Constantin Câmpean` as the author in HTML metadata and structured data.
 
 ## Reuse the shared lesson and deck modules
