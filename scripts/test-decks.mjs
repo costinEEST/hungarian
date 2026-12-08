@@ -89,6 +89,22 @@ test("practical: parses all 24 section tables and rejects a malformed later tabl
 });
 
 
+test("christmas: keeps the full lesson and validates every table", () => {
+  const deck = getDeck("christmas");
+  const markdown = readFileSync(new URL(`../${deck.source}`, import.meta.url), "utf8");
+  const { rows, guideMarkdown } = parseDeckSource(markdown, deck);
+  assert.equal(guideMarkdown, markdown);
+  assert.equal(rows.length, 249);
+  assert.equal(new Set(rows.map((row) => row.group)).size, 8);
+  for (const term of ["bejgli", "Melegem van.", "A Jézuska hozta."]) {
+    assert.ok(rows.some((row) => row.hungarian === term));
+  }
+  assert.throws(() =>
+    parseDeckSource(markdown.replace("| A Jézuska hozta.", "| "), deck),
+  );
+  assert.throws(() => parseDeckSource("## Tél\nFără tabele", deck));
+});
+
 test("mcc: codes remain unique and searchable with English references", () => {
   const deck = getDeck("mcc");
   const { rows } = parseDeckSource(readFileSync(new URL("../coduri-mcc-maghiara.md", import.meta.url), "utf8"), deck);

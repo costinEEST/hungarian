@@ -1,5 +1,5 @@
 import { getDeck, loadLesson } from "./decks.js";
-import { renderGuide, slugify } from "./lesson-markdown.js?v=20261115";
+import { renderGuide, slugify } from "./lesson-markdown.js?v=20261208";
 
 const $ = (id) => document.getElementById(id);
 const sourceView = $("source-view");
@@ -43,23 +43,25 @@ toggle.addEventListener("click", () => {
   if (enabled) readingView.scrollIntoView({ block: "start" });
 });
 
-function render({ rows, guideMarkdown }, deck) {
-  renderGuide($("guide-content"), guideMarkdown);
+function appendSectionLink(links, id, label) {
+  const item = document.createElement("li");
+  const link = document.createElement("a");
+  link.href = `#${id}`;
+  link.textContent = label;
+  item.append(link);
+  links.append(item);
+}
+
+function renderGroups(rows, deck, links) {
   const groups = new Map();
   for (const row of rows) {
     if (!groups.has(row.group)) groups.set(row.group, []);
     groups.get(row.group).push(row);
   }
-  const links = document.createDocumentFragment();
   const sections = document.createDocumentFragment();
   groups.forEach((entries, group) => {
     const id = `${deck.groupPrefix}-${slugify(group)}`;
-    const item = document.createElement("li");
-    const link = document.createElement("a");
-    link.href = `#${id}`;
-    link.textContent = group;
-    item.append(link);
-    links.append(item);
+    appendSectionLink(links, id, group);
     const section = document.createElement("section");
     section.className = "lesson-group";
     section.id = id;
@@ -121,8 +123,25 @@ function render({ rows, guideMarkdown }, deck) {
     section.append(heading, wrap);
     sections.append(section);
   });
-  $("group-links").replaceChildren(links);
   $("lesson-groups").replaceChildren(sections);
+}
+
+function render({ rows, guideMarkdown }, deck) {
+  const guide = $("guide-content");
+  const links = document.createDocumentFragment();
+  renderGuide(guide, guideMarkdown, { stackTables: deck.guideTables });
+  if (deck.guideTables) {
+    for (const heading of guide.querySelectorAll("h2")) {
+      appendSectionLink(
+        links,
+        heading.id,
+        heading.textContent.replace(/^\d+\.\s+/, ""),
+      );
+    }
+  } else {
+    renderGroups(rows, deck, links);
+  }
+  $("group-links").replaceChildren(links);
   readingView.querySelector(".reading-text").replaceChildren(
     ...rows.map((entry) => {
       const line = document.createElement("p");

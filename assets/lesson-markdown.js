@@ -45,7 +45,7 @@ const appendInline = (parent, text) => {
   }
   parent.append(document.createTextNode(text.slice(start)));
 };
-export const renderGuide = (guide, markdown) => {
+export const renderGuide = (guide, markdown, { stackTables = false } = {}) => {
   const lines = markdown.replace(/\r?\n[ \t]+(?=\S)/g, " ").split(/\r?\n/);
   let index = 0;
   let list = null;
@@ -76,10 +76,14 @@ export const renderGuide = (guide, markdown) => {
     if (line.startsWith("|") && isTableDivider(lines[index + 1] || "")) {
       const headers = tableCells(line);
       const wrap = document.createElement("div");
-      wrap.className = "guide-table-wrap";
-      wrap.tabIndex = 0;
-      wrap.role = "region";
-      wrap.setAttribute("aria-label", `Tabel explicativ: ${currentHeading}`);
+      wrap.className = stackTables
+        ? "guide-table-wrap chapter-table guide-table-stacked"
+        : "guide-table-wrap";
+      if (!stackTables) {
+        wrap.tabIndex = 0;
+        wrap.role = "region";
+        wrap.setAttribute("aria-label", `Tabel explicativ: ${currentHeading}`);
+      }
       const table = document.createElement("table");
       const caption = document.createElement("caption");
       caption.textContent = `Tabel explicativ pentru ${currentHeading}`;
@@ -99,6 +103,10 @@ export const renderGuide = (guide, markdown) => {
         tableCells(lines[index]).forEach((value, cellIndex) => {
           const cell = document.createElement(cellIndex === 0 ? "th" : "td");
           if (cellIndex === 0) cell.scope = "row";
+          const label = headers[cellIndex];
+          if (label?.endsWith("(HU)")) cell.lang = "hu";
+          if (label?.endsWith("(RO)")) cell.lang = "ro";
+          if (stackTables) cell.dataset.columnLabel = label;
           appendInline(cell, value);
           row.append(cell);
         });

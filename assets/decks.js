@@ -75,11 +75,46 @@ decks["vowel-examples"] = {
   source: "./armonia-vocalica-exemple-si-conjugari.md",
 };
 
+decks.christmas = {
+  source: "./craciunul-si-iarna-in-maghiara.md",
+  header: /^\|\s*Maghiară \(HU\)\s*\|\s*Română \(RO\)\s*\|\s*$/,
+  fields: ["hungarian", "romanian"],
+  guideTables: true,
+  reading: (row) => row.hungarian,
+};
+
 export function getDeck(id) {
   if (!Object.hasOwn(decks, id)) throw new Error(`Sursă necunoscută: ${id}`);
   return decks[id];
 }
 export function parseDeckSource(markdown, deck) {
+  if (deck.guideTables) {
+    let group = "";
+    const rows = [];
+    for (const [block, heading] of markdown.matchAll(
+      /^##\s+(.+)$|^\|[^\r\n]*(?:\r?\n\|[^\r\n]*)*/gm,
+    )) {
+      if (heading) {
+        group = heading.replace(/^\d+\.\s+/, "").trim();
+        continue;
+      }
+      const firstLine = block.split(/\r?\n/, 1)[0].trim();
+      const columns = firstLine.slice(1, -1).split("|").map((cell) => cell.trim());
+      if (!firstLine.endsWith("|") || columns.some((cell) => !cell))
+        throw new Error("Antet de tabel invalid");
+      const bilingual = deck.header.test(firstLine);
+      const parsed = parseTableSource(block, {
+        header: /^\|/,
+        fields: bilingual ? deck.fields : columns,
+      });
+      if (bilingual) {
+        if (!group) throw new Error("Tema tabelului lipsește");
+        rows.push(...parsed.rows.map((row) => ({ ...row, group, notes: "" })));
+      }
+    }
+    if (!rows.length) throw new Error("Tabelele bilingve lipsesc");
+    return { rows, guideMarkdown: markdown };
+  }
   if (!deck.sectionTables) return parseTableSource(markdown, deck);
   const sections = [...markdown.matchAll(/^##\s+\d+\.\s+(.+)$/gm)];
   if (!sections.length) throw new Error("Secțiunile de vocabular lipsesc");
